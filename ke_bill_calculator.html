@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>K-Electric Bill Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0f1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e2d45;
+    --border2: #2a3f5f;
+    --ke-red: #e8001a;
+    --ke-red-dim: rgba(232,0,26,0.12);
+    --ke-red-glow: rgba(232,0,26,0.25);
+    --accent: #00c2ff;
+    --accent-dim: rgba(0,194,255,0.1);
+    --text: #e8edf5;
+    --text-2: #8899b0;
+    --text-3: #4a5f7a;
+    --green: #00e676;
+    --green-dim: rgba(0,230,118,0.1);
+    --amber: #ffab00;
+    --amber-dim: rgba(255,171,0,0.1);
+    --danger: #ff5252;
+    --danger-dim: rgba(255,82,82,0.1);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,194,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,194,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page-wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 4rem;
+  }
+
+  /* Header */
+  .header {
+    margin-bottom: 2.5rem;
+    border-left: 3px solid var(--ke-red);
+    padding-left: 1.25rem;
+  }
+  .header-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--ke-red);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+  .header h1 {
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.2;
+  }
+  .header h1 span { color: var(--ke-red); }
+  .header p {
+    font-size: 13px;
+    color: var(--text-2);
+    margin-top: 0.5rem;
+    font-weight: 300;
+  }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.75rem;
+    margin-bottom: 1.25rem;
+  }
+  .card-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
+  }
+
+  /* Form grid */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 12px;
+    color: var(--text-2);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+
+  input[type="number"], select {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    padding: 10px 14px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  input[type="number"]:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,194,255,0.1);
+  }
+  input[type="number"]::placeholder { color: var(--text-3); }
+
+  /* Custom select arrow */
+  .select-wrap { position: relative; }
+  .select-wrap::after {
+    content: '▾';
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-3);
+    pointer-events: none;
+    font-size: 12px;
+  }
+
+  /* Units consumed display */
+  .units-display {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    color: var(--accent);
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+  }
+  .units-display.error { color: var(--danger); }
+
+  /* Submit button */
+  .submit-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--ke-red);
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    margin-top: 0.5rem;
+    transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .submit-btn:hover {
+    background: #ff1a33;
+    box-shadow: 0 0 24px var(--ke-red-glow);
+  }
+  .submit-btn:active { transform: scale(0.99); }
+
+  /* Result section */
+  #result-section { display: none; }
+  #result-section.visible { display: block; }
+
+  /* Summary cards */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+  .summary-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem;
+    text-align: center;
+  }
+  .summary-card .s-label {
+    font-size: 11px;
+    color: var(--text-2);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+  .summary-card .s-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1.3rem;
+    font-weight: 600;
+  }
+  .summary-card.total {
+    background: var(--ke-red-dim);
+    border-color: rgba(232,0,26,0.3);
+  }
+  .summary-card.total .s-value { color: var(--ke-red); font-size: 1.5rem; }
+  .summary-card.units .s-value { color: var(--accent); }
+  .summary-card.base .s-value { color: var(--text); }
+
+  /* Status badge */
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 1.25rem;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .status-badge.protected { background: var(--green-dim); color: var(--green); border: 1px solid rgba(0,230,118,0.2); }
+  .status-badge.unprotected { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(255,171,0,0.2); }
+  .status-badge::before { content: '●'; font-size: 8px; }
+
+  /* Breakdown table */
+  .breakdown-title {
+    font-size: 12px;
+    color: var(--text-2);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.75rem;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .slab-list { margin-bottom: 1.25rem; }
+  .slab-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 12px;
+    border-radius: 6px;
+    margin-bottom: 4px;
+    font-size: 13px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .slab-item.s-green { background: var(--green-dim); color: var(--green); }
+  .slab-item.s-amber { background: var(--amber-dim); color: var(--amber); }
+  .slab-item.s-red { background: var(--danger-dim); color: var(--danger); }
+  .slab-item.s-dim { background: rgba(255,255,255,0.03); color: var(--text-3); }
+
+  /* Charges table */
+  .charge-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .charge-row:last-child { border-bottom: none; }
+  .charge-row .c-label { color: var(--text-2); }
+  .charge-row .c-value { font-family: 'IBM Plex Mono', monospace; font-weight: 500; color: var(--text); }
+  .charge-row.c-total {
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border2);
+    border-bottom: none;
+  }
+  .charge-row.c-total .c-label { color: var(--text); font-weight: 600; font-size: 15px; }
+  .charge-row.c-total .c-value { color: var(--ke-red); font-size: 18px; }
+
+  /* Disclaimer */
+  .disclaimer {
+    font-size: 11px;
+    color: var(--text-3);
+    margin-top: 1rem;
+    line-height: 1.6;
+    font-family: 'IBM Plex Mono', monospace;
+    border-top: 1px solid var(--border);
+    padding-top: 1rem;
+  }
+
+  @media (max-width: 560px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .summary-grid { grid-template-columns: 1fr; }
+    .header h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-tag">⚡ Karachi Electric Supply</div>
+    <h1>K-Electric <span>Bill</span> Calculator</h1>
+    <p>Rates effective Jan 2026 · FCA: Rs. 1.42/unit (Feb 2026) · NEPRA Approved</p>
+  </div>
+
+  <!-- Form Card -->
+  <div class="card">
+    <div class="card-title">Meter Reading</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Previous Units</label>
+        <input type="number" id="prev" placeholder="e.g. 12450" min="0" oninput="calcUnits()"/>
+      </div>
+      <div class="form-group">
+        <label>Current Units</label>
+        <input type="number" id="curr" placeholder="e.g. 12751" min="0" oninput="calcUnits()"/>
+      </div>
+      <div class="form-group full">
+        <label>Units Consumed</label>
+        <div class="units-display" id="units-display">— enter readings above</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Options Card -->
+  <div class="card">
+    <div class="card-title">Connection Details</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Consumer Category</label>
+        <div class="select-wrap">
+          <select id="category">
+            <option value="residential">Residential</option>
+            <option value="commercial">Commercial</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Meter Type</label>
+        <div class="select-wrap">
+          <select id="meter">
+            <option value="single">Single Phase</option>
+            <option value="three">3-Phase</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group full">
+        <label>Income Tax Status</label>
+        <div class="select-wrap">
+          <select id="taxstatus">
+            <option value="not_exempt">Not Exempted (default)</option>
+            <option value="exempt">Exempted (filer / tax exempt)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <button class="submit-btn" onclick="calculate()">Calculate My Bill →</button>
+  </div>
+
+  <!-- Result Section -->
+  <div id="result-section">
+    <!-- Summary -->
+    <div class="card">
+      <div class="card-title">Bill Summary</div>
+      <div id="status-badge-wrap"></div>
+      <div class="summary-grid">
+        <div class="summary-card units">
+          <div class="s-label">Units</div>
+          <div class="s-value" id="r-units">—</div>
+        </div>
+        <div class="summary-card base">
+          <div class="s-label">Base Charges</div>
+          <div class="s-value" id="r-base">—</div>
+        </div>
+        <div class="summary-card total">
+          <div class="s-label">Total Payable</div>
+          <div class="s-value" id="r-total">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detailed Breakdown -->
+    <div class="card">
+      <div class="card-title">Detailed Breakdown</div>
+
+      <div class="breakdown-title">Slab-wise Energy Charges</div>
+      <div class="slab-list" id="slab-list"></div>
+
+      <div class="breakdown-title">All Charges</div>
+      <div id="charges-list"></div>
+
+      <div class="disclaimer">
+        * Estimate only. Actual bill may vary due to QTA, area surcharges, arrears, and exact FCA for your billing month.<br>
+        * FCA used: Rs. 1.42/unit (NEPRA approved for Feb 2026, collected in Apr 2026 bills).<br>
+        * Income tax applies to consumers using above 200 units who are non-filers.
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+// ─── TARIFF DATA ───────────────────────────────────────────────────────────────
+
+const RESIDENTIAL_SLABS = [
+  { from: 0,   to: 50,   rate: 16.48, label: '0–50 units',   color: 's-green' },
+  { from: 51,  to: 100,  rate: 20.85, label: '51–100 units', color: 's-green' },
+  { from: 101, to: 200,  rate: 22.94, label: '101–200 units',color: 's-green' },
+  { from: 201, to: 300,  rate: 27.14, label: '201–300 units',color: 's-amber' },
+  { from: 301, to: 700,  rate: 32.03, label: '301–700 units',color: 's-red'   },
+  { from: 701, to: Infinity, rate: 35.24, label: '701+ units', color: 's-red' },
+];
+
+const COMMERCIAL_SLABS = [
+  { from: 0,   to: 50,  rate: 18.50, label: '0–50 units',   color: 's-green' },
+  { from: 51,  to: 100, rate: 22.00, label: '51–100 units', color: 's-green' },
+  { from: 101, to: Infinity, rate: 26.50, label: '101+ units', color: 's-red' },
+];
+
+const METER_RENT = { single: 100, three: 650 };
+const FCA_RATE = 1.42;
+const GST_RATE = 0.17;
+const INCOME_TAX_RATE = 0.075;
+const TV_FEE = 35;
+const PROTECTED_LIMIT = 200; // units below this = protected
+
+// ─── UNIT CALC ─────────────────────────────────────────────────────────────────
+
+function calcUnits() {
+  const prev = parseFloat(document.getElementById('prev').value);
+  const curr = parseFloat(document.getElementById('curr').value);
+  const el = document.getElementById('units-display');
+  if (isNaN(prev) || isNaN(curr)) {
+    el.textContent = '— enter readings above';
+    el.className = 'units-display';
+    return null;
+  }
+  const units = curr - prev;
+  if (units < 0) {
+    el.textContent = 'Error: current must be > previous';
+    el.className = 'units-display error';
+    return null;
+  }
+  el.textContent = units.toLocaleString() + ' units';
+  el.className = 'units-display';
+  return units;
+}
+
+// ─── SLAB CALC ─────────────────────────────────────────────────────────────────
+
+function calcSlabs(units, slabs) {
+  const result = [];
+  let remaining = units;
+  for (const slab of slabs) {
+    if (remaining <= 0) break;
+    const slabSize = slab.to === Infinity ? remaining : Math.min(remaining, slab.to - slab.from + 1);
+    const unitsInSlab = Math.min(remaining, slabSize);
+    if (unitsInSlab <= 0) continue;
+    const charge = unitsInSlab * slab.rate;
+    result.push({ ...slab, unitsInSlab, charge });
+    remaining -= unitsInSlab;
+  }
+  return result;
+}
+
+// ─── FORMAT ────────────────────────────────────────────────────────────────────
+
+function fmt(n) { return 'Rs. ' + Math.round(n).toLocaleString(); }
+
+// ─── CALCULATE ─────────────────────────────────────────────────────────────────
+
+function calculate() {
+  const units = calcUnits();
+  if (units === null) { alert('Please enter valid meter readings.'); return; }
+
+  const category = document.getElementById('category').value;
+  const meter    = document.getElementById('meter').value;
+  const taxStatus = document.getElementById('taxstatus').value;
+
+  const slabs = category === 'residential' ? RESIDENTIAL_SLABS : COMMERCIAL_SLABS;
+  const slabResult = calcSlabs(units, slabs);
+
+  const energyBase = slabResult.reduce((s, r) => s + r.charge, 0);
+  const fcaCharge  = units * FCA_RATE;
+  const meterRent  = METER_RENT[meter];
+  const tvFee      = TV_FEE;
+  const subTotal   = energyBase + fcaCharge + meterRent + tvFee;
+  const gst        = subTotal * GST_RATE;
+  const incomeTax  = (taxStatus === 'not_exempt' && units > 200) ? energyBase * INCOME_TAX_RATE : 0;
+  const total      = subTotal + gst + incomeTax;
+
+  const isProtected = category === 'residential' && units <= PROTECTED_LIMIT;
+
+  // ── Badge ──
+  const badgeWrap = document.getElementById('status-badge-wrap');
+  badgeWrap.innerHTML = isProtected
+    ? '<span class="status-badge protected">Protected Consumer (0–200 units)</span>'
+    : '<span class="status-badge unprotected">Unprotected Consumer (200+ units)</span>';
+
+  // ── Summary ──
+  document.getElementById('r-units').textContent = units.toLocaleString();
+  document.getElementById('r-base').textContent  = fmt(energyBase);
+  document.getElementById('r-total').textContent = fmt(total);
+
+  // ── Slab list ──
+  const slabList = document.getElementById('slab-list');
+  slabList.innerHTML = slabResult.map(s =>
+    `<div class="slab-item ${s.color}">
+      <span>${s.label} &nbsp;×&nbsp; Rs.${s.rate.toFixed(2)} &nbsp;(${s.unitsInSlab} units)</span>
+      <span>${fmt(s.charge)}</span>
+    </div>`
+  ).join('');
+
+  // ── Charges ──
+  const chargesEl = document.getElementById('charges-list');
+  const rows = [
+    ['Energy charges (base)', fmt(energyBase)],
+    [`FCA — Rs.${FCA_RATE}/unit × ${units} units`, fmt(fcaCharge)],
+    [`Meter rent (${meter === 'single' ? 'single phase' : '3-phase'})`, fmt(meterRent)],
+    ['TV fee', fmt(tvFee)],
+    ['Sub-total (before tax)', fmt(subTotal)],
+    [`GST @ 17%`, fmt(gst)],
+  ];
+  if (incomeTax > 0) rows.push([`Income tax @ 7.5% (200+ units, non-filer)`, fmt(incomeTax)]);
+  else if (taxStatus === 'exempt') rows.push(['Income tax', 'Exempted']);
+  else rows.push(['Income tax', units <= 200 ? 'N/A (≤200 units)' : '—']);
+
+  chargesEl.innerHTML = rows.map((r, i) =>
+    `<div class="charge-row${i === rows.length - 1 ? '' : ''}">
+      <span class="c-label">${r[0]}</span>
+      <span class="c-value">${r[1]}</span>
+    </div>`
+  ).join('') +
+  `<div class="charge-row c-total">
+    <span class="c-label">Total Payable</span>
+    <span class="c-value">${fmt(total)}</span>
+  </div>`;
+
+  // Show result
+  const rs = document.getElementById('result-section');
+  rs.classList.add('visible');
+  rs.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+</body>
+</html>
